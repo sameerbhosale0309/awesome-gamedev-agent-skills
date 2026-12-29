@@ -198,6 +198,21 @@ class TdCurveCheckTests(unittest.TestCase):
             path.write_text(json.dumps(td_spec(1.15)), encoding="utf-16")
             self.assertEqual(run(TD, path).returncode, 2)
 
+    def test_fractional_enemy_and_wave_counts_are_rejected(self):
+        for key, value in (("waves", 1.9), ("count", 1.9), ("count_step", 0.5)):
+            with self.subTest(field=key):
+                spec = td_spec(1.15)
+                spec["wave_gen"][key] = value
+                result = self.check(spec)
+                self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+                self.assertIn(f"'{key}' must be a whole number", result.stderr)
+
+        spec = {"start_gold": 100, "tower": {"cost": 100, "dps": 20}, "kill_zone": 10,
+                "waves": [{"hp": 20, "count": 1.9, "speed": 1, "spacing": 1}]}
+        result = self.check(spec)
+        self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+        self.assertIn("'count' must be a whole number", result.stderr)
+
     def test_invalid_specs_exit_2(self):
         self.assertEqual(self.check({"tower": {"cost": 100}}).returncode, 2)
         self.assertEqual(self.check(td_spec(1.1) | {"efficiency": 2}).returncode, 2)
